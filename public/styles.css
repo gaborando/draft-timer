@@ -191,6 +191,12 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
   gap: 10px;
 }
 
+.reviews {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 10px;
+}
+
 .pick {
   background: var(--panel-2);
   border: 1px solid var(--line);

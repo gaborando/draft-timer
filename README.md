@@ -16,9 +16,10 @@ Each pick is two phases, repeated for every card in the booster:
 2. **Pass the booster** — 5 seconds to hand the booster on, ending with a **GO** signal:
    start looking at the new cards.
 
-After the 15th pick of a booster comes the **pick lock** (40s) where players review what they
-drafted. That repeats for 3 boosters, then a **final review** (60s) closes the draft with an
-end-of-draft chime.
+After the 15th pick of a booster comes the **pick lock**, where players review what they
+drafted. Each booster has its own pick lock time (40s by default, but booster 3 can run longer
+than booster 1 if you want). After the last booster a **final review** (60s) closes the draft
+with an end-of-draft chime.
 
 With the defaults: 18m 15s per booster, **55m 45s** total.
 
@@ -64,7 +65,8 @@ intervallato da 5 sec
 Everything on the setup screen is saved to `localStorage`, so a table's settings survive a
 reload.
 
-- **Draft structure** — number of boosters, pass time, pick lock, final review
+- **Draft structure** — number of boosters, pass time, a pick lock per booster, final review
+  (changing the booster count adds or removes pick lock fields, keeping the ones you set)
 - **Pick times** — per-pick, add/remove picks, bulk-set them all, reset to the defaults
 - **Sound** — count-in beep count, volume, optional spoken announcements
 - **Phase colors** — picking / last seconds / pass / pick lock / final review / finished, plus

@@ -31,16 +31,14 @@
           <input type="text" id="cfg-pass" inputmode="numeric" placeholder="0:05">
         </label>
       </div>
-      <div class="field-row">
-        <label class="field">
-          <span>Pick lock <em>(after each booster)</em></span>
-          <input type="text" id="cfg-review" inputmode="numeric" placeholder="0:40">
-        </label>
-        <label class="field">
-          <span>Final review <em>(after last booster)</em></span>
-          <input type="text" id="cfg-final" inputmode="numeric" placeholder="1:00">
-        </label>
+      <div class="field">
+        <span>Pick lock <em>(after each booster — set one per booster)</em></span>
+        <div id="reviews" class="reviews"></div>
       </div>
+      <label class="field">
+        <span>Final review <em>(after the last booster)</em></span>
+        <input type="text" id="cfg-final" inputmode="numeric" placeholder="1:00">
+      </label>
       <p class="hint">Times accept <code>m:ss</code> (<code>1:55</code>) or plain seconds (<code>115</code>). Set a time to <code>0</code> to skip that phase.</p>
     </section>
 

@@ -17,11 +17,14 @@
     done: '#30363d'
   };
 
+  var DEFAULT_REVIEW = 40;
+
   var DEFAULTS = {
     boosters: 3,
     pickTimes: DEFAULT_PICKS.slice(),
     passSeconds: 5,
-    reviewSeconds: 40,
+    // One pick-lock time per booster — they don't have to be equal.
+    reviewTimes: [DEFAULT_REVIEW, DEFAULT_REVIEW, DEFAULT_REVIEW],
     finalSeconds: 60,
     sound: true,
     voice: false,
@@ -52,7 +55,26 @@
     }
     cfg.pickTimes = cfg.pickTimes.map(function (n) { return clamp(Math.round(n), 1, 3600); });
     cfg.boosters = clamp(Math.round(cfg.boosters), 1, 10);
+
+    // Migrate configs saved when the pick lock was a single value for every booster.
+    if (!Array.isArray(cfg.reviewTimes)) {
+      var legacy = saved && typeof saved.reviewSeconds === 'number' ? saved.reviewSeconds : DEFAULT_REVIEW;
+      cfg.reviewTimes = [];
+      for (var i = 0; i < cfg.boosters; i++) cfg.reviewTimes.push(legacy);
+    }
+    syncReviewTimes(cfg);
     return cfg;
+  }
+
+  /** Keeps one pick-lock entry per booster, preserving what the user already set. */
+  function syncReviewTimes(cfg) {
+    var out = [];
+    for (var i = 0; i < cfg.boosters; i++) {
+      var v = cfg.reviewTimes[i];
+      out.push(clamp(Math.round(typeof v === 'number' ? v : DEFAULT_REVIEW), 0, 3600));
+    }
+    cfg.reviewTimes = out;
+    return out;
   }
 
   function saveConfig() {
@@ -202,8 +224,9 @@
           segs.push({ type: 'pass', duration: cfg.passSeconds, booster: b, pick: p + 1 });
         }
       }
-      if (cfg.reviewSeconds > 0) {
-        segs.push({ type: 'review', duration: cfg.reviewSeconds, booster: b, pick: picks });
+      var lock = cfg.reviewTimes[b - 1] || 0;
+      if (lock > 0) {
+        segs.push({ type: 'review', duration: lock, booster: b, pick: picks });
       }
     }
     if (cfg.finalSeconds > 0) {
@@ -223,7 +246,7 @@
   var el = {
     boosters: $('cfg-boosters'),
     pass: $('cfg-pass'),
-    review: $('cfg-review'),
+    reviews: $('reviews'),
     final: $('cfg-final'),
     sound: $('cfg-sound'),
     voice: $('cfg-voice'),
@@ -271,20 +294,50 @@
     });
   }
 
+  function renderReviews() {
+    syncReviewTimes(config);
+    el.reviews.innerHTML = '';
+    config.reviewTimes.forEach(function (secs, i) {
+      var wrap = document.createElement('div');
+      wrap.className = 'pick';
+
+      var label = document.createElement('label');
+      label.textContent = 'After booster ' + (i + 1);
+      label.htmlFor = 'review-' + i;
+
+      var input = document.createElement('input');
+      input.type = 'text';
+      input.id = 'review-' + i;
+      input.inputMode = 'numeric';
+      input.value = fmt(secs);
+      input.addEventListener('change', function () {
+        config.reviewTimes[i] = clamp(parseTime(input.value, secs), 0, 3600);
+        input.value = fmt(config.reviewTimes[i]);
+        commit();
+      });
+
+      wrap.appendChild(label);
+      wrap.appendChild(input);
+      el.reviews.appendChild(wrap);
+    });
+  }
+
   function renderSummary() {
     var picks = config.pickTimes.length;
-    var perBooster = config.pickTimes.reduce(function (a, b) { return a + b; }, 0) +
-      picks * config.passSeconds + config.reviewSeconds;
+    var picking = config.pickTimes.reduce(function (a, b) { return a + b; }, 0) +
+      picks * config.passSeconds;
+    var locks = config.reviewTimes.map(fmt).join(' + ');
     el.summary.innerHTML =
       '<strong>' + config.boosters + ' boosters</strong> × <strong>' + picks + ' picks</strong>' +
-      ' · ' + fmtLong(perBooster) + ' per booster' +
+      ' · ' + fmtLong(picking) + ' of picking per booster' +
+      ' · pick locks ' + locks +
+      (config.finalSeconds > 0 ? ' · final ' + fmt(config.finalSeconds) : '') +
       ' · total draft time <strong>' + fmtLong(totalSeconds(config)) + '</strong>';
   }
 
   function renderConfig() {
     el.boosters.value = config.boosters;
     el.pass.value = fmt(config.passSeconds);
-    el.review.value = fmt(config.reviewSeconds);
     el.final.value = fmt(config.finalSeconds);
     el.sound.checked = config.sound;
     el.voice.checked = config.voice;
@@ -294,6 +347,7 @@
     el.pulse.checked = config.pulse;
     Object.keys(colorInputs).forEach(function (k) { colorInputs[k].value = config.colors[k]; });
     renderPicks();
+    renderReviews();
     renderSummary();
   }
 
@@ -305,10 +359,11 @@
   el.boosters.addEventListener('change', function () {
     config.boosters = clamp(parseInt(el.boosters.value, 10) || 1, 1, 10);
     el.boosters.value = config.boosters;
+    renderReviews();
     commit();
   });
 
-  [['pass', 'passSeconds', 5], ['review', 'reviewSeconds', 40], ['final', 'finalSeconds', 60]]
+  [['pass', 'passSeconds', 5], ['final', 'finalSeconds', 60]]
     .forEach(function (pair) {
       var input = el[pair[0]];
       input.addEventListener('change', function () {
@@ -392,6 +447,7 @@
   $('btn-reset-all').addEventListener('click', function () {
     config = Object.assign({}, DEFAULTS, {
       pickTimes: DEFAULT_PICKS.slice(),
+      reviewTimes: DEFAULTS.reviewTimes.slice(),
       colors: Object.assign({}, DEFAULT_COLORS)
     });
     renderConfig();
