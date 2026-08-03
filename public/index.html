@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1117">
+  <title>MTG Draft Timer</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏱️</text></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============================ SETUP VIEW ============================ -->
+<main id="view-setup" class="view">
+  <header class="site-header">
+    <h1>MTG Draft Timer</h1>
+    <p class="tagline">Configure the draft structure, then run the timer.</p>
+  </header>
+
+  <div class="grid">
+
+    <section class="card">
+      <h2>Draft structure</h2>
+      <div class="field-row">
+        <label class="field">
+          <span>Boosters</span>
+          <input type="number" id="cfg-boosters" min="1" max="10" step="1">
+        </label>
+        <label class="field">
+          <span>Pass time <em>(between picks)</em></span>
+          <input type="text" id="cfg-pass" inputmode="numeric" placeholder="0:05">
+        </label>
+      </div>
+      <div class="field-row">
+        <label class="field">
+          <span>Pick lock <em>(after each booster)</em></span>
+          <input type="text" id="cfg-review" inputmode="numeric" placeholder="0:40">
+        </label>
+        <label class="field">
+          <span>Final review <em>(after last booster)</em></span>
+          <input type="text" id="cfg-final" inputmode="numeric" placeholder="1:00">
+        </label>
+      </div>
+      <p class="hint">Times accept <code>m:ss</code> (<code>1:55</code>) or plain seconds (<code>115</code>). Set a time to <code>0</code> to skip that phase.</p>
+    </section>
+
+    <section class="card">
+      <h2>Sound</h2>
+      <label class="check">
+        <input type="checkbox" id="cfg-sound">
+        <span>Enable sounds</span>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="cfg-voice">
+        <span>Voice announcements <em>("3, 2, 1, draft")</em></span>
+      </label>
+      <label class="field">
+        <span>Count-in beeps before each phase ends</span>
+        <input type="number" id="cfg-countin" min="0" max="10" step="1">
+      </label>
+      <label class="field">
+        <span>Volume <output id="cfg-volume-out">70%</output></span>
+        <input type="range" id="cfg-volume" min="0" max="100" step="5">
+      </label>
+      <button type="button" class="btn btn-ghost" id="btn-test-sound">Test sounds</button>
+    </section>
+
+    <section class="card">
+      <h2>Phase colors</h2>
+      <p class="hint">The whole screen changes color with the phase, so the table can read the state from across the room.</p>
+      <div class="colors">
+        <label class="color"><input type="color" id="cfg-color-pick"><span>Picking</span></label>
+        <label class="color"><input type="color" id="cfg-color-warn"><span>Last seconds</span></label>
+        <label class="color"><input type="color" id="cfg-color-pass"><span>Pass booster</span></label>
+        <label class="color"><input type="color" id="cfg-color-review"><span>Pick lock</span></label>
+        <label class="color"><input type="color" id="cfg-color-final"><span>Final review</span></label>
+        <label class="color"><input type="color" id="cfg-color-done"><span>Finished</span></label>
+      </div>
+      <label class="check">
+        <input type="checkbox" id="cfg-pulse">
+        <span>Pulse the screen on every beep</span>
+      </label>
+      <button type="button" class="btn btn-ghost" id="btn-reset-colors">Reset colors</button>
+    </section>
+
+    <section class="card card-wide">
+      <h2>Pick times</h2>
+      <div class="bulk">
+        <button type="button" class="btn btn-ghost" id="btn-add-pick">+ Add pick</button>
+        <button type="button" class="btn btn-ghost" id="btn-remove-pick">− Remove last</button>
+        <span class="spacer"></span>
+        <label class="field field-inline">
+          <span>Set all to</span>
+          <input type="text" id="bulk-value" placeholder="0:45" size="6">
+        </label>
+        <button type="button" class="btn btn-ghost" id="btn-bulk-apply">Apply</button>
+        <button type="button" class="btn btn-ghost" id="btn-reset-picks">Reset to default</button>
+      </div>
+      <div id="picks" class="picks"></div>
+    </section>
+  </div>
+
+  <div class="summary-bar">
+    <div class="summary" id="summary"></div>
+    <div class="actions">
+      <button type="button" class="btn btn-ghost" id="btn-reset-all">Reset everything</button>
+      <button type="button" class="btn btn-primary" id="btn-start">Start draft →</button>
+    </div>
+  </div>
+</main>
+
+<!-- ============================ TIMER VIEW ============================ -->
+<main id="view-timer" class="view" hidden>
+  <div class="stage" id="stage">
+    <div class="stage-top">
+      <button type="button" class="icon-btn" id="btn-back" title="Back to setup (Esc)">←</button>
+      <div class="progress-info">
+        <span id="t-booster">Booster 1 / 3</span>
+        <span class="dot">•</span>
+        <span id="t-pick">Pick 1 / 15</span>
+      </div>
+      <button type="button" class="icon-btn" id="btn-fullscreen" title="Fullscreen (F)">⛶</button>
+    </div>
+
+    <div class="stage-main">
+      <p class="phase" id="t-phase">Ready</p>
+      <p class="clock" id="t-clock">0:00</p>
+      <p class="next" id="t-next"></p>
+    </div>
+
+    <div class="stage-bottom">
+      <div class="bar"><div class="bar-fill" id="t-bar"></div></div>
+      <div class="controls">
+        <button type="button" class="btn btn-ghost" id="btn-prev" title="Previous phase">⏮</button>
+        <button type="button" class="btn btn-primary btn-lg" id="btn-play">Start</button>
+        <button type="button" class="btn btn-ghost" id="btn-next" title="Skip phase">⏭</button>
+        <button type="button" class="btn btn-ghost" id="btn-restart" title="Restart draft (R)">↺</button>
+      </div>
+      <p class="keys">space play/pause · ← → skip · R restart · F fullscreen · Esc setup</p>
+    </div>
+  </div>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
