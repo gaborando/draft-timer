@@ -11,6 +11,7 @@
     "sound": true,
     "voice": false,
     "countIn": 3,
+    "milestones": [10, 5],
     "volume": 70,
     "pulse": true,
     "colors": {

@@ -81,6 +81,8 @@
     sound: true,
     voice: false,
     countIn: 3,
+    // Heads-up beeps at these seconds remaining, on phases long enough to reach them.
+    milestones: [10, 5],
     volume: 70,
     pulse: true,
     colors: Object.assign({}, DEFAULT_COLORS),
@@ -127,6 +129,7 @@
     cfg.sound = !!cfg.sound;
     cfg.voice = !!cfg.voice;
     cfg.pulse = !!cfg.pulse;
+    cfg.milestones = parseMilestones(cfg.milestones);
     /* Settings that arrive without a name aren't the official profile just because
        they fall back to its values — don't let them borrow its label. */
     cfg.profileName = src.profileName
@@ -256,6 +259,20 @@
   function $(id) { return document.getElementById(id); }
   function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)); }
 
+  /* "10, 5" or [10, 5] -> [10, 5]: whole seconds, de-duplicated, longest first. */
+  function parseMilestones(input) {
+    var list = Array.isArray(input) ? input : String(input == null ? '' : input).split(/[^\d]+/);
+    var seen = {};
+    var out = [];
+    list.forEach(function (v) {
+      var n = Math.round(+v);
+      if (!n || n < 1 || n > 3600 || seen[n]) return;
+      seen[n] = true;
+      out.push(n);
+    });
+    return out.sort(function (a, b) { return b - a; });
+  }
+
   /** Accepts "1:55", "1.55" (m.ss from the draft sheet) or plain seconds. */
   function parseTime(input, fallback) {
     var s = String(input == null ? '' : input).trim();
@@ -331,6 +348,13 @@
     var cues = {
       // 3, 2, 1 — short dry blips
       tick: function () { tone(880, 0, 0.1, 'triangle'); },
+      // "10 seconds left" — two soft low blips, clearly not the final countdown
+      warnLong: function () {
+        tone(523, 0, 0.13, 'sine', 0.85);
+        tone(523, 0.17, 0.13, 'sine', 0.85);
+      },
+      // a later milestone (5 seconds by default) — one blip, a little higher
+      warnShort: function () { tone(698, 0, 0.15, 'sine', 0.85); },
       // 0 — "draft": pick your card and pass the booster
       draft: function () {
         tone(1320, 0, 0.16, 'square', 0.8);
@@ -420,6 +444,7 @@
     sound: $('cfg-sound'),
     voice: $('cfg-voice'),
     countIn: $('cfg-countin'),
+    milestones: $('cfg-milestones'),
     volume: $('cfg-volume'),
     volumeOut: $('cfg-volume-out'),
     pulse: $('cfg-pulse'),
@@ -517,6 +542,7 @@
     el.sound.checked = config.sound;
     el.voice.checked = config.voice;
     el.countIn.value = config.countIn;
+    el.milestones.value = config.milestones.join(', ');
     el.volume.value = config.volume;
     el.volumeOut.textContent = config.volume + '%';
     el.pulse.checked = config.pulse;
@@ -571,6 +597,12 @@
     commit();
   });
 
+  el.milestones.addEventListener('change', function () {
+    config.milestones = parseMilestones(el.milestones.value);
+    el.milestones.value = config.milestones.join(', ');
+    commit();
+  });
+
   el.volume.addEventListener('input', function () {
     config.volume = parseInt(el.volume.value, 10);
     el.volumeOut.textContent = config.volume + '%';
@@ -589,7 +621,8 @@
 
   $('btn-test-sound').addEventListener('click', function () {
     Audio.unlock();
-    var order = ['tick', 'tick', 'tick', 'draft', 'go'];
+    // The cues in the order a long pick plays them: 10s, 5s, 3-2-1, draft, pass over.
+    var order = ['warnLong', 'warnShort', 'tick', 'tick', 'tick', 'draft', 'go'];
     order.forEach(function (cue, i) {
       setTimeout(function () { Audio.play(cue); }, i * 700);
     });
@@ -802,7 +835,7 @@
     running: false,
     endsAt: 0,
     finished: false,
-    firedTicks: 0,
+    fired: {},
     raf: 0
   };
 
@@ -830,7 +863,7 @@
     run.index = 0;
     run.finished = false;
     run.running = false;
-    run.firedTicks = 0;
+    run.fired = {};
     run.remaining = run.schedule.length ? run.schedule[0].duration : 0;
     render();
   }
@@ -840,7 +873,7 @@
   function startSegment(i, anchor) {
     run.index = i;
     var seg = currentSegment();
-    run.firedTicks = 0;
+    run.fired = {};
     run.remaining = seg ? seg.duration : 0;
     if (run.running && seg) {
       run.endsAt = (anchor == null ? performance.now() : anchor) + seg.duration * 1000;
@@ -868,22 +901,34 @@
     startSegment(run.index + 1, overshoot < 1000 ? run.endsAt : null);
   }
 
+  /* Which cue (if any) belongs to `secondsLeft` of this segment.
+     - the count-in owns the last `countIn` seconds: 3, 2, 1
+     - a milestone only fires if the phase actually runs longer than it, and never
+       inside the count-in, so short phases just get their 3-2-1 and nothing else */
+  function cueForMark(seg, secondsLeft) {
+    if (secondsLeft <= config.countIn) {
+      return secondsLeft < seg.duration ? 'tick' : null;
+    }
+    if (config.milestones.indexOf(secondsLeft) < 0) return null;
+    if (seg.duration <= secondsLeft) return null;
+    return secondsLeft >= 10 ? 'warnLong' : 'warnShort';
+  }
+
   function tick() {
     run.raf = requestAnimationFrame(tick);
     if (!run.running) return;
 
     run.remaining = (run.endsAt - performance.now()) / 1000;
 
-    /* Count-in beeps on whole seconds: ...3, 2, 1. `whole < seg.duration` keeps a
-       phase shorter than the count-in from beeping on top of the previous
-       phase's end cue. */
     var seg = currentSegment();
     var whole = Math.ceil(run.remaining);
-    if (seg && whole > 0 && whole <= config.countIn && whole < seg.duration &&
-        run.firedTicks < config.countIn - whole + 1) {
-      run.firedTicks = config.countIn - whole + 1;
-      Audio.play('tick');
-      pulse();
+    if (seg && whole > 0 && !run.fired[whole]) {
+      var cue = cueForMark(seg, whole);
+      if (cue) {
+        run.fired[whole] = true;
+        Audio.play(cue);
+        pulse();
+      }
     }
 
     if (run.remaining <= 0) {

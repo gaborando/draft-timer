@@ -11,10 +11,15 @@ Hosting.
 
 Each pick is two phases, repeated for every card in the booster:
 
-1. **Pick** — the configured time for that pick. Beeps at **3, 2, 1** (the screen also turns
-   orange), then a **DRAFT** signal at 0: make your pick.
+1. **Pick** — the configured time for that pick. Warning beeps at **10 and 5 seconds left**,
+   then the count-in at **3, 2, 1** (the screen also turns orange), then a **DRAFT** signal at
+   0: make your pick.
 2. **Pass the booster** — 5 seconds to hand the booster on, ending with a **GO** signal:
    start looking at the new cards.
+
+The 10s and 5s warnings have their own softer sound and only fire on phases that actually run
+longer than them — a 5-second pick just gets its 3-2-1, with no beep landing on top of the
+previous phase's signal. Both the warning marks and the count-in length are configurable.
 
 After the last pick of a booster comes its **pick lock**, where players review what they
 drafted. Every booster has its own time, and one more entry closes the draft after the last
@@ -98,7 +103,8 @@ reload.
 - **Draft structure** — number of boosters, pass time, and the after-booster times (changing
   the booster count adds or removes rows, keeping the ones you set)
 - **Pick times** — per-pick, add/remove picks, bulk-set them all
-- **Sound** — count-in beep count, volume, optional spoken announcements
+- **Sound** — count-in beep count, warning marks (default `10, 5` seconds left), volume,
+  optional spoken announcements
 - **Phase colors** — picking / last seconds / pass / pick lock / end of draft / finished, plus
   a screen pulse on each beep
 
