@@ -19,6 +19,37 @@
 
   <div class="grid">
 
+    <section class="card card-wide">
+      <h2>Profile</h2>
+      <div class="profile-row">
+        <label class="field field-grow">
+          <span>Load a profile</span>
+          <select id="profile-select"></select>
+        </label>
+        <label class="field field-grow">
+          <span>Save the current settings as</span>
+          <input type="text" id="profile-name" maxlength="60" placeholder="My draft night">
+        </label>
+      </div>
+      <div class="profile-actions">
+        <button type="button" class="btn btn-ghost" id="btn-profile-save">Save profile</button>
+        <button type="button" class="btn btn-ghost" id="btn-profile-delete">Delete</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" id="btn-profile-export">Export .json</button>
+        <button type="button" class="btn btn-ghost" id="btn-profile-import">Import .json</button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+      </div>
+      <p class="hint" id="profile-note"></p>
+      <p class="hint profile-dirty" id="profile-state" hidden></p>
+      <p class="profile-status" id="profile-status"></p>
+      <p class="hint">
+        The app starts on the official <a href="https://blogs.magicjudges.org/rules/mtr-appendix-b/" target="_blank" rel="noopener">Magic Tournament Rules</a>
+        timings. Export writes a file you can keep as a backup or share with another table;
+        import loads it back. The house sheet is bundled as
+        <a href="profiles/house-sheet.json" download>house-sheet.json</a>.
+      </p>
+    </section>
+
     <section class="card">
       <h2>Draft structure</h2>
       <div class="field-row">
@@ -32,13 +63,9 @@
         </label>
       </div>
       <div class="field">
-        <span>Pick lock <em>(after each booster — set one per booster)</em></span>
-        <div id="reviews" class="reviews"></div>
+        <span>After each booster <em>(pick lock, plus the phase that closes the draft)</em></span>
+        <div id="afters" class="reviews"></div>
       </div>
-      <label class="field">
-        <span>Final review <em>(after the last booster)</em></span>
-        <input type="text" id="cfg-final" inputmode="numeric" placeholder="1:00">
-      </label>
       <p class="hint">Times accept <code>m:ss</code> (<code>1:55</code>) or plain seconds (<code>115</code>). Set a time to <code>0</code> to skip that phase.</p>
     </section>
 

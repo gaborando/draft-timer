@@ -175,6 +175,49 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
   cursor: pointer;
 }
 
+.profile-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.field-grow { flex: 1 1 240px; }
+
+select {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  font: inherit;
+}
+
+select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.profile-actions .spacer { flex: 1 1 auto; }
+
+.profile-dirty { color: var(--accent); margin-bottom: 10px; }
+
+.profile-status {
+  min-height: 1.2em;
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #4ac97e;
+}
+
+.profile-status.is-error { color: #ff7b72; }
+
+.hint a { color: var(--accent); }
+
 .bulk {
   display: flex;
   flex-wrap: wrap;

@@ -16,23 +16,51 @@ Each pick is two phases, repeated for every card in the booster:
 2. **Pass the booster** — 5 seconds to hand the booster on, ending with a **GO** signal:
    start looking at the new cards.
 
-After the 15th pick of a booster comes the **pick lock**, where players review what they
-drafted. Each booster has its own pick lock time (40s by default, but booster 3 can run longer
-than booster 1 if you want). After the last booster a **final review** (60s) closes the draft
-with an end-of-draft chime.
+After the last pick of a booster comes its **pick lock**, where players review what they
+drafted. Every booster has its own time, and one more entry closes the draft after the last
+booster — they all live together in the *After each booster* section, so a draft can end with
+a pick lock, an end-of-draft phase, both, or neither (set a time to `0` to skip it).
 
-With the defaults: 18m 15s per booster, **55m 45s** total.
+## Default timings — the official ones
 
-## Default pick times
+The app starts on the **Magic Tournament Rules, Appendix B "Booster Draft Timing"** (effective
+November 10, 2025). The official table is keyed by how many cards are left in the pack:
 
-From the draft sheet, read as `m:ss` (`1.55` → `1:55` → 115s):
-
-| Pick | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
+| Cards left | 15 | 14 | 13 | 12 | 11 | 10 | 9 | 8 | 7 | 6 | 5 | 4 | 3 | 2 | 1 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Time | 1:55 | 1:50 | 1:45 | 1:40 | 1:35 | 1:30 | 1:25 | 1:20 | 0:50 | 0:45 | 0:40 | 0:30 | 0:20 | 0:10 | 0:05 |
+| Seconds | 40 | 40 | 35 | 30 | 25 | 25 | 20 | 20 | 15 | 10 | 10 | 5 | 5 | 5 | N/A |
+
+The last card has no timer — you simply take it — so a 15-card pack has 14 timed picks and a
+14-card Play Booster has 13. For review: *"The time for review after the first booster pack is
+60 seconds. Each subsequent review period increases by 30 seconds"* — 60s, 90s, 120s. MTR
+allots deck construction separately (25 minutes for draft), so the end-of-draft entry starts
+at `0`; set it if you want the timer to cover deck building too.
+
+The 5-second pass phase is not part of the MTR — it's an addition of this timer, and can be
+set to `0`.
+
+## Profiles
+
+The **Profile** card at the top loads, saves, exports and imports whole configurations.
+
+Bundled profiles:
+
+| Profile | Picks | After each booster |
+|---|---|---|
+| Official MTR — 15-card booster *(default)* | 40 40 35 30 25 25 20 20 15 10 10 5 5 5 | 60s / 90s / 120s |
+| Official MTR — 14-card Play Booster | 40 35 30 25 25 20 20 15 10 10 5 5 5 | 60s / 90s / 120s |
+| House sheet — 1:55 down to 0:05 | 1:55 1:50 1:45 1:40 1:35 1:30 1:25 1:20 0:50 0:45 0:40 0:30 0:20 0:10 0:05 | 40s / 40s / 40s, then 60s at the end |
+
+- **Save profile** stores the current settings under the name in the box (saved profiles
+  appear in the dropdown).
+- **Export .json** downloads the current profile — keep it as a backup or hand it to another
+  table. **Import .json** reads one back, saves it, and loads it.
+- The house sheet also ships as a file: [`public/profiles/house-sheet.json`](public/profiles/house-sheet.json).
+  Import it, or just pick it from the dropdown.
+- Configs saved by earlier versions are migrated automatically, so nothing is lost on update.
 
 <details>
-<summary>Original spec</summary>
+<summary>Original house sheet spec</summary>
 
 ```
 1.55 seconds
@@ -58,6 +86,8 @@ x3
 
 intervallato da 5 sec
 ```
+
+Read as `m:ss` (`1.55` → `1:55` → 115s): 18m 15s per booster, 55m 45s total.
 </details>
 
 ## Configuration
@@ -65,15 +95,14 @@ intervallato da 5 sec
 Everything on the setup screen is saved to `localStorage`, so a table's settings survive a
 reload.
 
-- **Draft structure** — number of boosters, pass time, a pick lock per booster, final review
-  (changing the booster count adds or removes pick lock fields, keeping the ones you set)
-- **Pick times** — per-pick, add/remove picks, bulk-set them all, reset to the defaults
+- **Draft structure** — number of boosters, pass time, and the after-booster times (changing
+  the booster count adds or removes rows, keeping the ones you set)
+- **Pick times** — per-pick, add/remove picks, bulk-set them all
 - **Sound** — count-in beep count, volume, optional spoken announcements
-- **Phase colors** — picking / last seconds / pass / pick lock / final review / finished, plus
+- **Phase colors** — picking / last seconds / pass / pick lock / end of draft / finished, plus
   a screen pulse on each beep
 
 Time fields accept `m:ss` (`1:55`), the sheet's `m.ss` (`1.55`), or plain seconds (`115`).
-Set any phase to `0` to skip it.
 
 ## Timer controls
 
@@ -105,3 +134,8 @@ Targets the `draft-timer` Firebase project (see `.firebaserc`):
 ```sh
 npm run deploy   # firebase deploy --only hosting
 ```
+
+## Sources
+
+- [MTR Appendix B — Time Limits](https://blogs.magicjudges.org/rules/mtr-appendix-b/)
+- [Magic: The Gathering Tournament Rules, November 10, 2025 (PDF)](https://media.wizards.com/ContentResources/WPN/MTG_MTR_2025_Nov10_EN.pdf)

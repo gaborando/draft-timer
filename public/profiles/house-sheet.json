@@ -1,0 +1,25 @@
+{
+  "format": "mtg-timer-profile",
+  "version": 1,
+  "name": "House sheet — 1:55 down to 0:05",
+  "config": {
+    "profileName": "House sheet — 1:55 down to 0:05",
+    "boosters": 3,
+    "pickTimes": [115, 110, 105, 100, 95, 90, 85, 80, 50, 45, 40, 30, 20, 10, 5],
+    "passSeconds": 5,
+    "afterTimes": [40, 40, 40, 60],
+    "sound": true,
+    "voice": false,
+    "countIn": 3,
+    "volume": 70,
+    "pulse": true,
+    "colors": {
+      "pick": "#1f6feb",
+      "warn": "#d9822b",
+      "pass": "#8250df",
+      "review": "#1a7f52",
+      "final": "#b3245c",
+      "done": "#30363d"
+    }
+  }
+}
