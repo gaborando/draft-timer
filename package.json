@@ -4,8 +4,9 @@
   "description": "Single page MTG booster draft timer, deployable on Firebase Hosting",
   "private": true,
   "scripts": {
-    "start": "npx --yes serve public -l 5173",
+    "start": "npm run stamp && npx --yes serve public -l 5173",
     "serve": "firebase emulators:start --only hosting",
+    "stamp": "node scripts/stamp-version.mjs",
     "deploy": "firebase deploy --only hosting"
   }
 }

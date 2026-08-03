@@ -291,6 +291,17 @@ select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .btn-lg { padding: 14px 40px; font-size: 18px; min-width: 160px; }
 
+.site-footer {
+  max-width: 1100px;
+  margin: 22px auto 0;
+  padding: 0 20px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.site-footer .is-dirty { color: var(--accent); }
+
 .summary-bar {
   position: sticky;
   bottom: 0;

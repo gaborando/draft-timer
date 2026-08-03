@@ -1091,9 +1091,35 @@
     if (name !== currentView) showView(name);
   });
 
+  // --------------------------------------------------------------- version
+
+  /* version.json is regenerated from git before every deploy, so the string here
+     identifies exactly which commit is being served. */
+  function showVersion() {
+    var node = $('version');
+    fetch('/version.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (info) {
+        var dirty = /\+dirty$/.test(info.commit);
+        var when = info.builtAt ? info.builtAt.replace('T', ' ').slice(0, 16) + ' UTC' : '';
+        node.innerHTML = 'v' + info.version + ' · <span class="' + (dirty ? 'is-dirty' : '') + '">' +
+          info.commit + '</span>' + (when ? ' · built ' + when : '');
+        node.title = 'commit ' + info.commit +
+          (info.commitDate ? ', committed ' + info.commitDate : '') +
+          (info.builtAt ? ', built ' + info.builtAt : '') +
+          (dirty ? ' — built with uncommitted changes' : '');
+        window.draftTimerVersion = info;
+      })
+      .catch(function () {
+        node.textContent = 'version unavailable (run npm run stamp)';
+        node.title = 'public/version.json is missing';
+      });
+  }
+
   // ------------------------------------------------------------- bootstrap
 
   renderConfig();
+  showVersion();
   saveConfig(); // persist the normalized/migrated shape straight away
   resetRun();
   showView(location.hash === '#/timer' ? 'timer' : 'setup');

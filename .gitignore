@@ -3,3 +3,6 @@ node_modules/
 firebase-debug.log
 *.log
 .DS_Store
+
+# generated at build/deploy time by scripts/stamp-version.mjs
+public/version.json
