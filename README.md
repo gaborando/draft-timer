@@ -123,11 +123,26 @@ Time fields accept `m:ss` (`1:55`), the sheet's `m.ss` (`1.55`), or plain second
 Sounds are synthesized with the Web Audio API (no audio files to load), and the screen wake
 lock keeps the display on while the timer runs.
 
+## Version
+
+The setup page footer shows the version being served, e.g.
+`v1.0.0 · 7723528 · built 2026-08-03 19:13 UTC` — compare the short commit hash with
+`git rev-parse --short HEAD` to check the deployed site is up to date. It also reads
+`https://draft-timer.web.app/version.json` directly, or `window.draftTimerVersion` in the
+console.
+
+`scripts/stamp-version.mjs` generates `public/version.json` from git; it runs automatically
+as a `firebase deploy` predeploy hook and from `npm start`, so the stamp can't drift from
+what was deployed. A hash shown as `7723528+dirty` (in orange) means the build included
+uncommitted changes. The generated file is gitignored — run `npm run stamp` if you serve
+`public/` some other way.
+
 ## Develop
 
 ```sh
-npm start        # static server on http://localhost:5173
+npm start        # stamps the version, then serves on http://localhost:5173
 npm run serve    # firebase hosting emulator
+npm run stamp    # regenerate public/version.json only
 ```
 
 Browsers require a user gesture before playing audio — press **Start** (or **Test sounds**)
