@@ -1,0 +1,143 @@
+# CI/CD for the draft timer.
+#
+#   pull_request → check + deploy a temporary Firebase Hosting preview channel
+#   push to main → check + deploy to the live site (https://draft-timer.web.app)
+#
+# Deploys need the FIREBASE_SERVICE_ACCOUNT_DRAFT_TIMER repository secret — see README → Deploy.
+
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time per branch. PR runs are superseded by newer pushes;
+# main runs queue up so a live deploy is never cancelled halfway.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  FIREBASE_PROJECT: draft-timer
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Syntax-check the scripts
+        run: |
+          node --check public/app.js
+          node --check scripts/stamp-version.mjs
+
+      - name: Validate JSON files
+        run: |
+          for f in firebase.json .firebaserc public/profiles/*.json; do
+            node -e "JSON.parse(require('fs').readFileSync('$f', 'utf8'))" && echo "ok  $f"
+          done
+
+      - name: Stamp the version
+        run: |
+          node scripts/stamp-version.mjs
+          cat public/version.json
+
+  preview:
+    name: Preview channel
+    # Fork PRs cannot read repository secrets, so only same-repo PRs get a preview.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    env:
+      HAS_CREDENTIALS: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DRAFT_TIMER != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check deploy credentials
+        if: env.HAS_CREDENTIALS != 'true'
+        run: |
+          echo "::error::The FIREBASE_SERVICE_ACCOUNT_DRAFT_TIMER repository secret is not set — see README → Deploy."
+          exit 1
+
+      # firebase.json also runs this as a predeploy hook; running it here first means the
+      # stamp exists even if a channel deploy skips hooks, and the deploy log shows it.
+      - name: Stamp the version
+        run: node scripts/stamp-version.mjs
+
+      - name: Deploy preview channel
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DRAFT_TIMER }}
+          projectId: ${{ env.FIREBASE_PROJECT }}
+          expires: 7d
+
+  deploy:
+    name: Deploy to Firebase Hosting
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://draft-timer.web.app
+    permissions:
+      contents: read
+      checks: write
+    env:
+      HAS_CREDENTIALS: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DRAFT_TIMER != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check deploy credentials
+        if: env.HAS_CREDENTIALS != 'true'
+        run: |
+          echo "::error::The FIREBASE_SERVICE_ACCOUNT_DRAFT_TIMER repository secret is not set — see README → Deploy."
+          exit 1
+
+      - name: Stamp the version
+        run: |
+          node scripts/stamp-version.mjs
+          cat public/version.json
+
+      - name: Deploy to live channel
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DRAFT_TIMER }}
+          projectId: ${{ env.FIREBASE_PROJECT }}
+          channelId: live
+
+      - name: Verify the deployed version
+        run: |
+          expected=$(git rev-parse --short HEAD)
+          for i in 1 2 3 4 5 6; do
+            deployed=$(curl -fsS "https://draft-timer.web.app/version.json?nocache=$RANDOM" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).commit))') || true
+            echo "deployed=$deployed expected=$expected"
+            [ "$deployed" = "$expected" ] && exit 0
+            sleep 10
+          done
+          echo "::error::Live site is still serving '$deployed', expected '$expected'."
+          exit 1

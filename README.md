@@ -1,5 +1,7 @@
 # MTG Draft Timer
 
+[![CI/CD](https://github.com/gaborando/draft-timer/actions/workflows/deploy.yml/badge.svg)](https://github.com/gaborando/draft-timer/actions/workflows/deploy.yml)
+
 A single-page booster draft timer for paper Magic. Configure the draft structure on one
 screen, run it fullscreen on the other — big clock, phase colors readable across the table,
 and audio cues so nobody has to watch the screen.
@@ -150,7 +152,45 @@ once and the cues work for the rest of the draft.
 
 ## Deploy
 
-Targets the `draft-timer` Firebase project (see `.firebaserc`):
+Hosting is the `draft-timer` Firebase project (see `.firebaserc`), live at
+<https://draft-timer.web.app>. Deploys are automated by
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
+
+| Event | What runs |
+|---|---|
+| Pull request to `main` | **Check** (syntax + JSON validation + version stamp), then a temporary [preview channel](https://firebase.google.com/docs/hosting/test-preview-deploy) whose URL is commented on the PR (expires after 7 days) |
+| Push to `main` | **Check**, then deploy to the live channel and verify `version.json` on the live site reports the pushed commit |
+| Manual (*Actions → CI/CD → Run workflow*) | Same as a push to `main` |
+
+### One-time setup: the deploy credential
+
+The workflow deploys with a Firebase service account stored in the
+`FIREBASE_SERVICE_ACCOUNT_DRAFT_TIMER` repository secret. Until it exists, the deploy job
+fails with a message pointing here. Create it once, from a checkout, logged in to the
+Firebase CLI:
+
+```sh
+firebase init hosting:github
+```
+
+Answer `gaborando/draft-timer` for the repository. The command creates a service account on
+the `draft-timer` project, generates a key and uploads it as the
+`FIREBASE_SERVICE_ACCOUNT_DRAFT_TIMER` secret. It also writes its own
+`.github/workflows/firebase-hosting-*.yml` files — delete those, `deploy.yml` already covers
+both jobs:
+
+```sh
+rm .github/workflows/firebase-hosting-*.yml
+```
+
+Without the Firebase CLI: create a service account in the
+[Google Cloud console](https://console.cloud.google.com/iam-admin/serviceaccounts?project=draft-timer)
+with the **Firebase Hosting Admin** and **API Keys Viewer** roles (plus **Firebase
+Authentication Admin** if preview channels should be added to the Auth authorized domains),
+download a JSON key and store it with
+`gh secret set FIREBASE_SERVICE_ACCOUNT_DRAFT_TIMER < key.json`.
+
+### Deploying by hand
 
 ```sh
 npm run deploy   # firebase deploy --only hosting
