@@ -1,7 +1,7 @@
 # CI/CD for the draft timer.
 #
-#   pull_request → check + deploy a temporary Firebase Hosting preview channel
-#   push to main → check + deploy to the live site (https://draft-timer.web.app)
+#   pull_request into release → check + deploy a temporary Firebase Hosting preview channel
+#   push to release → check + deploy to the live site (https://draft-timer.web.app)
 #
 # Deploys need the FIREBASE_SERVICE_ACCOUNT_DRAFT_TIMER repository secret — see README → Deploy.
 
@@ -9,13 +9,13 @@ name: CI/CD
 
 on:
   push:
-    branches: [main]
+    branches: [release]
   pull_request:
-    branches: [main]
+    branches: [release]
   workflow_dispatch:
 
 # One deploy at a time per branch. PR runs are superseded by newer pushes;
-# main runs queue up so a live deploy is never cancelled halfway.
+# release runs queue up so a live deploy is never cancelled halfway.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

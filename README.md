@@ -1,6 +1,6 @@
 # MTG Draft Timer
 
-[![CI/CD](https://github.com/gaborando/draft-timer/actions/workflows/deploy.yml/badge.svg)](https://github.com/gaborando/draft-timer/actions/workflows/deploy.yml)
+[![CI/CD](https://github.com/gaborando/draft-timer/actions/workflows/deploy.yml/badge.svg?branch=release)](https://github.com/gaborando/draft-timer/actions/workflows/deploy.yml)
 
 A single-page booster draft timer for paper Magic. Configure the draft structure on one
 screen, run it fullscreen on the other — big clock, phase colors readable across the table,
@@ -154,13 +154,20 @@ once and the cues work for the rest of the draft.
 
 Hosting is the `draft-timer` Firebase project (see `.firebaserc`), live at
 <https://draft-timer.web.app>. Deploys are automated by
-[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Day-to-day work happens on
+`main`; nothing is deployed until it reaches the `release` branch:
 
 | Event | What runs |
 |---|---|
-| Pull request to `main` | **Check** (syntax + JSON validation + version stamp), then a temporary [preview channel](https://firebase.google.com/docs/hosting/test-preview-deploy) whose URL is commented on the PR (expires after 7 days) |
-| Push to `main` | **Check**, then deploy to the live channel and verify `version.json` on the live site reports the pushed commit |
-| Manual (*Actions → CI/CD → Run workflow*) | Same as a push to `main` |
+| Pull request into `release` | **Check** (syntax + JSON validation + version stamp), then a temporary [preview channel](https://firebase.google.com/docs/hosting/test-preview-deploy) whose URL is commented on the PR (expires after 7 days) |
+| Push to `release` | **Check**, then deploy to the live channel and verify `version.json` on the live site reports the pushed commit |
+| Manual (*Actions → CI/CD → Run workflow*) | Same as a push to `release` |
+
+To release what is on `main`, fast-forward `release` to it:
+
+```sh
+git push origin main:release
+```
 
 ### One-time setup: the deploy credential
 
